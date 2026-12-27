@@ -1,0 +1,1061 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全聯收銀員訓練遊戲</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#dce5dc;color:#26352b;font-family:Arial,"Microsoft JhengHei",sans-serif}
+button,input{font:inherit}
+button{border:0;border-radius:8px;padding:10px 13px;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.45;cursor:not-allowed}
+header{background:#326b4b;color:white;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+header h1{font-size:19px;margin:0}
+#login{max-width:380px;margin:60px auto;background:white;padding:25px;border-radius:16px;text-align:center;box-shadow:0 5px 20px #0002}
+#login input{width:100%;padding:12px;margin:8px 0;border:1px solid #bbb;border-radius:8px}
+.primary{background:#326b4b;color:white}
+.secondary{background:#e8eee9;color:#294b36}
+#game{display:none;max-width:1100px;margin:auto;padding:12px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.pill{background:white;padding:8px 12px;border-radius:20px;font-size:13px}
+.customer-area{background:white;border-radius:14px;padding:14px;margin-bottom:12px}
+.customer-top{display:flex;align-items:center;gap:12px}
+.avatar{width:65px;height:65px;border-radius:50%;background:#e6eee5;display:grid;place-items:center;font-size:36px;flex-shrink:0}
+.customer-name{font-weight:bold;font-size:18px}
+.speech{background:#f1f5ef;border-radius:12px;padding:12px;margin-top:10px;min-height:45px}
+.customer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.basket{display:flex;gap:10px;overflow-x:auto;padding:10px 0 3px}
+.product{min-width:115px;background:#f8f8f3;border:1px solid #d4ddd3;border-radius:10px;padding:9px;text-align:center}
+.product .emoji{font-size:34px}
+.product .pname{font-size:13px;font-weight:bold;margin:5px 0}
+.product .price{color:#326b4b;font-weight:bold}
+.product button{font-size:12px;margin-top:7px;background:#e2e9df}
+.machine{background:#303a36;padding:12px;border-radius:15px;color:white}
+.machine-title{font-weight:bold;margin:0 0 10px}
+.pos-screen{background:#e9eee8;color:#26352b;border-radius:8px;padding:10px;min-height:210px}
+.pos-head{display:flex;justify-content:space-between;font-weight:bold;margin-bottom:8px}
+.item-list{background:white;border-radius:6px;min-height:110px;padding:7px;color:#26352b}
+.item-row{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #eee;padding:7px 3px;font-size:13px;cursor:pointer}
+.item-row.void{text-decoration:line-through;color:#999}
+.total-row{display:flex;justify-content:space-between;font-size:20px;font-weight:bold;padding:10px 3px}
+.pos-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.pos-controls button{background:#e5e9e3;color:#26352b}
+.machine-bottom{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.device{background:#46514c;border-radius:10px;padding:12px;text-align:center}
+.device h3{font-size:14px;margin:0 0 8px}
+.device-screen{background:#dce9d7;color:#26352b;border-radius:6px;padding:12px;min-height:48px;margin-bottom:8px;font-size:13px}
+.device button{width:100%;margin-top:5px}
+.member-btn,.card-btn{background:#d5e7ff;color:#204a7c}
+.easy-btn{background:#b9d7ff;color:#173f77}
+.px-btn{background:#e85b51;color:white}
+.allpay-btn{background:#f2d34e;color:#473900}
+.cash-btn{background:#d8e7d8;color:#244a2b}
+.message{position:fixed;inset:0;background:#0008;display:none;align-items:center;justify-content:center;padding:18px;z-index:10}
+.dialog{background:white;color:#26352b;border-radius:15px;padding:22px;width:min(420px,100%);text-align:center;max-height:90vh;overflow:auto}
+.dialog h2{margin-top:0}
+.dialog button{margin:5px}
+.dialog input{width:100%;padding:10px;border:1px solid #aaa;border-radius:8px;margin:8px 0}
+.big{font-size:24px;font-weight:bold;color:#326b4b}
+.warning{color:#c62828;font-weight:bold}
+#log{background:white;border-radius:10px;padding:12px;margin-top:12px;font-size:13px;line-height:1.8}
+#log h3{margin:0 0 5px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#26352b;color:white;padding:12px 20px;border-radius:30px;display:none;z-index:20;text-align:center;max-width:90%}
+@media(max-width:600px){
+ header h1{font-size:16px}
+ #game{padding:8px}
+ .device{padding:8px}
+ .device button,.pos-controls button{font-size:12px;padding:9px 5px}
+ .customer-name{font-size:16px}
+ .pos-controls{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>全聯福利中心｜收銀訓練</h1>
+<span id="employee">尚未登入</span>
+</header>
+
+<div id="login">
+<h2>收銀員登入</h2>
+<p>請輸入員工編號及生日密碼</p>
+<input id="employeeNo" placeholder="員工編號">
+<input id="birthday" placeholder="生日密碼，例如 0123" maxlength="4">
+<button class="primary" style="width:100%" onclick="login()">開始上班</button>
+<p style="font-size:12px;color:#888">遊戲內模擬，不連接實際 POS 系統。</p>
+</div>
+
+<div id="game">
+<div class="status">
+<span class="pill">員工：<b id="staffName">員工</b></span>
+<span class="pill">交易編號：<b id="transactionNo">0001</b></span>
+<span class="pill">今日完成：<b id="completed">0</b> 筆</span>
+<span class="pill">顧客耐心：<b id="patience">100</b>%</span>
+</div>
+
+<section class="customer-area">
+<div class="customer-top">
+<div class="avatar" id="avatar">🧑</div>
+<div>
+<div class="customer-name" id="customerName">顧客</div>
+<div id="customerMood" style="font-size:13px;color:#777">正在等待結帳</div>
+</div>
+</div>
+<div class="speech" id="speech">您好，麻煩幫我結帳。</div>
+<div class="customer-actions">
+<button class="secondary" onclick="askMember()">詢問會員／載具</button>
+<button class="secondary" onclick="askBag()">詢問購物袋</button>
+<button class="secondary" onclick="askPayment()">詢問付款方式</button>
+</div>
+<h4 style="margin:13px 0 3px">顧客購物籃（點擊商品翻面，再點條碼過刷）</h4>
+<div class="basket" id="basket"></div>
+</section>
+
+<section class="machine">
+<p class="machine-title">POS 收銀機</p>
+<div class="pos-screen">
+<div class="pos-head"><span>全聯福利中心</span><span id="posMode">正常交易</span></div>
+<div class="item-list" id="itemList">
+<div style="color:#999;text-align:center;padding:30px 0">尚未刷入商品</div>
+</div>
+<div class="total-row"><span>應收金額</span><span>$<span id="total">0</span></span></div>
+</div>
+
+<div class="pos-controls">
+<button onclick="toggleCorrection()">商品更正</button>
+<button onclick="lookupProduct()">商品查詢</button>
+<button onclick="showHelp()">支援鈴</button>
+<button onclick="askBag()">購物袋</button>
+<button onclick="subtotal()">小計／結帳</button>
+<button onclick="showSOP()">作業流程</button>
+<button onclick="broadcast()">廣播</button>
+<button onclick="askMember()">會員登入</button>
+</div>
+
+<div class="machine-bottom">
+<div class="device">
+<h3>會員卡感應機</h3>
+<div class="device-screen" id="memberScreen">請放置會員卡</div>
+<button class="member-btn" onclick="scanPhysicalMember()">感應實體會員卡</button>
+</div>
+<div class="device">
+<h3>信用卡／悠遊卡付款機</h3>
+<div class="device-screen" id="paymentScreen">等待付款</div>
+<button class="card-btn" onclick="payCard()">信用卡付款</button>
+<button class="easy-btn" onclick="payEasyCard()">悠遊卡付款</button>
+</div>
+</div>
+</section>
+
+<section id="log">
+<h3>收銀紀錄</h3>
+<div id="logText">歡迎上班！請先向顧客詢問會員、載具及付款需求。</div>
+</section>
+</div>
+
+<div class="message" id="modal">
+<div class="dialog" id="dialog"></div>
+</div>
+<div id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+let staff="員工";
+let transaction=1;
+let completed=0;
+let scanned=[];
+let member=false;
+let memberType="";
+let correction=false;
+let bagCount=0;
+let customer={};
+let paymentMethod="";
+let busy=false;
+let patience=100;
+let patienceTimer=null;
+let bagAsked=false;
+let memberAsked=false;
+let memberResolved=false;
+let paymentAsked=false;
+let paymentStarted=false;
+let cashGiven=0;
+let toastTimer=null;
+let nextCustomerTimer=null;
+let transactionCompleted=false;
+
+const customerPool=[
+{name:"林小姐",avatar:"👩",mood:"親切",payment:"悠遊卡",member:"一般會員",bag:"單個",items:[["鮮乳",95,"🥛"],["吐司",45,"🍞"],["雞蛋",78,"🥚"]]},
+{name:"陳先生",avatar:"👨",mood:"有點趕時間",payment:"現金",member:"沒有會員",bag:"不要",items:[["礦泉水",20,"💧"],["洋芋片",39,"🥔"],["泡麵",35,"🍜"],["衛生紙",89,"🧻"]]},
+{name:"王小姐",avatar:"👩‍🦰",mood:"親切",payment:"全支付",member:"全支付",bag:"一串",items:[["蘋果",35,"🍎"],["香蕉",49,"🍌"],["優格",42,"🥣"]]},
+{name:"張先生",avatar:"🧔",mood:"普通",payment:"信用卡",member:"PX Pay",bag:"不要",items:[["洗衣精",139,"🧴"],["餅乾",55,"🍪"],["咖啡",45,"☕"]]},
+{name:"吳小姐",avatar:"👩‍🦱",mood:"普通",payment:"PX Pay",member:"PX Pay",bag:"單個",items:[["咖啡",45,"☕"],["三明治",55,"🥪"],["牛奶",89,"🥛"]]},
+{name:"黃先生",avatar:"👴",mood:"親切",payment:"IC扣款",member:"一般會員",bag:"不要",items:[["白米",159,"🍚"],["醬油",45,"🫙"],["青菜",39,"🥬"]]},
+{name:"周小姐",avatar:"👩",mood:"普通",payment:"現金",member:"載具",bag:"單個",items:[["洗手乳",69,"🧴"],["餅乾",39,"🍪"],["果汁",35,"🧃"]]}
+];
+
+function login(){
+ const no=$("employeeNo").value.trim();
+ const birth=$("birthday").value.trim();
+ if(!no||!/^\d{4}$/.test(birth)){
+  alert("請輸入員工編號及四位數生日密碼");
+  return;
+ }
+ staff=no;
+ $("staffName").textContent=staff;
+ $("employee").textContent="員工："+staff;
+ $("login").style.display="none";
+ $("game").style.display="block";
+ newCustomer();
+ log("登入成功，開始營業。");
+}
+
+function newCustomer(){
+ clearInterval(patienceTimer);
+ clearTimeout(nextCustomerTimer);
+
+ busy=false;
+ paymentStarted=false;
+ transactionCompleted=false;
+ correction=false;
+ scanned=[];
+ member=false;
+ memberType="";
+ memberResolved=false;
+ bagCount=0;
+ bagAsked=false;
+ memberAsked=false;
+ paymentAsked=false;
+ paymentMethod="";
+ cashGiven=0;
+ patience=100;
+
+ $("patience").textContent=100;
+ $("posMode").textContent="正常交易";
+ $("memberScreen").textContent="請放置會員卡";
+ $("paymentScreen").textContent="等待付款";
+ $("customerMood").textContent="正在等待結帳";
+ $("customerMood").style.color="#777";
+
+ const c=customerPool[Math.floor(Math.random()*customerPool.length)];
+
+ customer={
+  ...c,
+  items:c.items.map((p,i)=>({
+   id:String(Date.now()+i+Math.random()),
+   name:p[0],
+   price:p[1],
+   emoji:p[2],
+   flipped:false,
+   scanned:false,
+   void:false
+  }))
+ };
+
+ $("customerName").textContent=c.name;
+ $("avatar").textContent=c.avatar;
+ say("您好，麻煩幫我結帳。");
+ renderBasket();
+ renderItems();
+ log("下一位顧客："+c.name+"，購物籃內有 "+c.items.length+" 項商品。");
+
+ patienceTimer=setInterval(()=>{
+  if(busy||transactionCompleted)return;
+  patience=Math.max(0,patience-1);
+  $("patience").textContent=patience;
+
+  if(patience===15){
+   say("不好意思，請問還要等多久？");
+   $("customerMood").textContent="開始不耐煩";
+  }
+  if(patience===0){
+   say("我要投訴你！");
+   $("customerMood").textContent="顧客非常生氣";
+   $("customerMood").style.color="#d32f2f";
+  }
+ },1800);
+}
+
+/* 商品 */
+
+function renderBasket(){
+ const area=$("basket");
+ area.innerHTML="";
+
+ customer.items.forEach(item=>{
+  const div=document.createElement("div");
+  div.className="product";
+  div.innerHTML=`
+   <div class="emoji">${item.flipped?"📦":item.emoji}</div>
+   <div class="pname">${escapeHTML(item.name)}</div>
+   <div class="price">$${item.price}</div>
+   <button onclick="flipProduct('${item.id}')">${item.flipped?"翻回正面":"翻找條碼"}</button>
+   ${item.flipped?`<button style="background:#d8e8ff" onclick="scanProduct('${item.id}')">▥ 條碼過刷</button>`:""}
+   <div style="font-size:11px;color:${item.void?"#999":item.scanned?"#326b4b":"#b36b00"};margin-top:5px">
+   ${item.void?"已更正刪除":item.scanned?"已刷入":"尚未刷入"}
+   </div>
+  `;
+  area.appendChild(div);
+ });
+}
+
+function flipProduct(id){
+ if(busy||paymentStarted||transactionCompleted)return;
+ const item=customer.items.find(p=>p.id===id);
+ if(!item)return;
+ item.flipped=!item.flipped;
+ renderBasket();
+}
+
+function scanProduct(id){
+ if(busy||paymentStarted||transactionCompleted)return;
+ const item=customer.items.find(p=>p.id===id);
+ if(!item)return;
+
+ if(item.scanned){
+  say("這項商品已經刷過了。");
+  toast("商品已經刷過，不能重複刷入。");
+  return;
+ }
+
+ item.scanned=true;
+ item.void=false;
+ scanned.push(item);
+ renderBasket();
+ renderItems();
+ log("商品過刷："+item.name+" $"+item.price);
+ say("好的，商品已經刷入。");
+}
+
+function renderItems(){
+ const area=$("itemList");
+
+ if(!scanned.length){
+  area.innerHTML='<div style="color:#999;text-align:center;padding:30px 0">尚未刷入商品</div>';
+ }else{
+  area.innerHTML="";
+  scanned.forEach((item,index)=>{
+   const row=document.createElement("div");
+   row.className="item-row"+(item.void?" void":"");
+   row.innerHTML=`
+    <span>${index+1}. ${escapeHTML(item.name)}${item.isBag?"（購物袋）":""}</span>
+    <span>$${item.price}</span>
+   `;
+
+   row.onclick=()=>{
+    if(!correction||busy||paymentStarted)return;
+    if(item.isBag){
+     toast("購物袋不能在此更正，請確認袋子需求。");
+     return;
+    }
+    item.void=!item.void;
+    renderItems();
+    renderBasket();
+    log(item.void?"更正刪除："+item.name:"恢復商品："+item.name);
+   };
+
+   area.appendChild(row);
+  });
+ }
+ updateTotal();
+}
+
+function updateTotal(){
+ const total=scanned.filter(x=>!x.void).reduce((s,x)=>s+x.price,0);
+ $("total").textContent=total;
+ return total;
+}
+
+function toggleCorrection(){
+ if(busy||paymentStarted||transactionCompleted)return;
+ correction=!correction;
+ $("posMode").textContent=correction?"商品更正模式":"正常交易";
+ say(correction?"請點選要更正的商品。":"已離開商品更正模式。");
+}
+
+/* 結帳檢查：只回傳錯誤，不直接開視窗 */
+
+function getCheckoutError(){
+ if(!customer.items||customer.items.length===0){
+  return "目前沒有顧客商品，無法進行結帳。";
+ }
+
+ const missing=customer.items.filter(item=>
+  !item.scanned||!scanned.includes(item)
+ );
+
+ if(missing.length){
+  return "購物籃裡還有商品沒有刷入："+missing.map(x=>x.name).join("、")+"。請先完成刷碼！";
+ }
+
+ const activeGoods=scanned.filter(x=>!x.isBag&&!x.void);
+ if(activeGoods.length===0){
+  return "商品尚未正確結帳，不能只刷購物袋就讓顧客離開！";
+ }
+
+ if(!bagAsked){
+  return "還沒有確認顧客的購物袋需求喔！";
+ }
+
+ const bagItems=scanned.filter(x=>x.isBag&&!x.void);
+
+ if(customer.bag==="不要"&&bagItems.length>0){
+  return "顧客明明說不需要購物袋，卻加入了購物袋。請先更正！";
+ }
+
+ if(customer.bag!=="不要"&&bagItems.length===0){
+  return "顧客有要求購物袋，但目前沒有加入購物袋。";
+ }
+
+ if(!memberAsked){
+  return "還沒有詢問顧客是否有會員或載具喔！";
+ }
+
+ if(!memberResolved){
+  return "會員或載具尚未完成處理，請先完成掃描。";
+ }
+
+ if(updateTotal()<=0){
+  return "交易金額不正確，請重新確認商品。";
+ }
+
+ return "";
+}
+
+function validateCheckout(){
+ const error=getCheckoutError();
+ if(error){
+  customerComplaint(error);
+  return false;
+ }
+ return true;
+}
+
+/* 會員 */
+
+function askMember(){
+ if(busy||paymentStarted||transactionCompleted)return;
+
+ if(memberAsked){
+  say("會員資料已經處理過了。");
+  return;
+ }
+
+ say("你好，有全支付、會員、載具嗎？");
+
+ setTimeout(()=>{
+  if(memberAsked||transactionCompleted)return;
+
+  const type=customer.member;
+  memberAsked=true;
+
+  if(type==="沒有會員"){
+   member=false;
+   memberType="";
+   memberResolved=true;
+   say("沒有會員，謝謝。");
+   $("memberScreen").textContent="顧客沒有使用會員";
+   log("顧客回答：沒有會員。");
+   return;
+  }
+
+  memberType=type;
+  member=type!=="載具";
+
+  if(type==="全支付")say("有，我有全支付，手機給你掃。");
+  else if(type==="PX Pay")say("有，我有 PX Pay。");
+  else if(type==="一般會員")say("有，我有一般會員。");
+  else if(type==="載具")say("有，我有手機載具，請幫我刷一下。");
+
+  log("顧客回答會員／載具："+type);
+
+  if(type==="一般會員"){
+   showDialog("一般會員",`
+    <p>顧客表示有一般會員。</p>
+    <p>請依照顧客提供的方式完成會員感應：</p>
+    <button class="primary" onclick="scanPhone()">掃描手機會員條碼</button>
+    <button class="member-btn" onclick="scanPhysicalMember()">感應實體會員卡</button>
+   `);
+  }else{
+   $("memberScreen").textContent="等待掃描："+memberType;
+   showDialog("手持掃描器",`
+    <p>顧客已出示手機條碼。</p>
+    <div class="big">${escapeHTML(memberType)}</div>
+    <p>請使用手持掃描器掃描顧客手機上的 QR Code。</p>
+    <button class="primary" onclick="scanPhone()">掃描手機條碼</button>
+   `);
+  }
+ },800);
+}
+
+function scanPhone(){
+ if(!memberAsked||!memberType||busy||paymentStarted)return;
+ closeModal();
+ memberResolved=true;
+ $("memberScreen").textContent=memberType+" 掃描成功";
+ log("已掃描顧客手機："+memberType);
+ say("已經幫您完成掃描，謝謝。");
+}
+
+function scanPhysicalMember(){
+ if(busy||paymentStarted)return;
+
+ if(!memberAsked){
+  toast("請先詢問顧客是否有會員。");
+  return;
+ }
+
+ if(memberType!=="一般會員"){
+  toast("這位顧客沒有提供實體一般會員卡。");
+  return;
+ }
+
+ member=true;
+ memberResolved=true;
+ memberType="實體會員卡";
+ closeModal();
+ $("memberScreen").textContent="會員卡感應成功";
+ say("謝謝，會員卡已經感應完成。");
+ log("實體會員卡感應成功。");
+}
+
+/* 顧客警告 */
+
+function customerComplaint(message,action){
+ if(transactionCompleted)return;
+
+ $("customerMood").textContent="顧客非常不滿";
+ $("customerMood").style.color="#d32f2f";
+ say(message);
+ log("操作錯誤："+message);
+
+ showDialog("⚠️ 顧客抱怨",`
+  <div style="font-size:48px">😠</div>
+  <div class="warning" style="font-size:18px;margin:12px 0">${escapeHTML(message)}</div>
+  <p>請確認顧客需求，修正錯誤後再繼續。</p>
+  <button class="primary" onclick="${action||"closeModal()"}">我知道了</button>
+ `);
+}
+
+/* 購物袋 */
+
+function askBag(){
+ if(busy||paymentStarted||transactionCompleted)return;
+
+ if(bagAsked){
+  say("購物袋需求已經處理過了。");
+  return;
+ }
+
+ say("請問需要購物袋嗎？");
+
+ const answer=customer.bag;
+
+ showDialog("顧客回答購物袋需求",`
+  <p>顧客說：</p>
+  <div class="big">${answer==="不要"?"不用，謝謝。":answer==="單個"?"我要一個袋子。":"我要一串袋子。"}</div>
+  <p>請依照顧客需求操作：</p>
+  <button onclick="addBag(1)">單個購物袋 $5</button>
+  <button onclick="addBag(20)">一串 20 個 $100</button>
+  <button class="secondary" onclick="noBag()">不需要</button>
+ `);
+}
+
+function addBag(count){
+ if(busy||paymentStarted||bagAsked)return;
+
+ if(customer.bag==="不要"){
+  customerComplaint("我剛剛不是說不需要購物袋嗎？為什麼還要給我？");
+  return;
+ }
+
+ if(customer.bag==="單個"&&count!==1){
+  customerComplaint("我只需要一個袋子，不需要一整串！");
+  return;
+ }
+
+ if(customer.bag==="一串"&&count!==20){
+  customerComplaint("我說我要一整串袋子，不是只要一個！");
+  return;
+ }
+
+ closeModal();
+ bagAsked=true;
+
+ const item={
+  id:String(Date.now()+Math.random()),
+  name:count===1?"購物袋（單個）":"購物袋（一串20個）",
+  price:count===1?5:100,
+  emoji:"🛍️",
+  flipped:true,
+  scanned:true,
+  void:false,
+  isBag:true
+ };
+
+ scanned.push(item);
+ bagCount=count;
+ renderItems();
+ log("正確加入購物袋："+item.name);
+ say("好的，謝謝你。");
+}
+
+function noBag(){
+ if(busy||paymentStarted||bagAsked)return;
+
+ if(customer.bag!=="不要"){
+  customerComplaint(customer.bag==="單個"?"咦？我剛剛有說要一個購物袋喔！":"我剛剛有說要一串購物袋喔！");
+  return;
+ }
+
+ closeModal();
+ bagAsked=true;
+ say("好的，謝謝。");
+ log("正確確認顧客不需要購物袋。");
+}
+
+/* 付款 */
+
+function askPayment(){
+ if(busy||paymentStarted||transactionCompleted)return;
+
+ if(paymentAsked){
+  if(paymentMethod==="現金"&&!paymentStarted){
+   payCash();
+  }else{
+   say("付款方式已經確認。");
+  }
+  return;
+ }
+
+ if(!validateCheckout())return;
+
+ say("請問您要用什麼方式付款？");
+
+ showDialog("顧客告知付款方式",`
+  <p>顧客表示：</p>
+  <div class="big">${escapeHTML(customer.payment)}</div>
+  <p>請選擇對應的付款方式。</p>
+  <button class="allpay-btn" onclick="choosePayment('全支付')">全支付</button>
+  <button class="px-btn" onclick="choosePayment('PX Pay')">PX Pay</button>
+  <button class="cash-btn" onclick="choosePayment('現金')">現金</button>
+  <button class="card-btn" onclick="choosePayment('信用卡')">信用卡</button>
+  <button class="easy-btn" onclick="choosePayment('悠遊卡')">悠遊卡</button>
+  <button class="secondary" onclick="choosePayment('IC扣款')">IC 扣款</button>
+ `);
+}
+
+function choosePayment(method){
+ if(busy||paymentStarted||transactionCompleted)return;
+
+ if(!validateCheckout())return;
+
+ if(method!==customer.payment){
+  say("不好意思，我要用"+customer.payment+"付款。");
+  toast("付款方式不符，請重新選擇。");
+  return;
+ }
+
+ paymentAsked=true;
+ paymentMethod=method;
+ closeModal();
+
+ if(method==="現金"){
+  payCash();
+  return;
+ }
+
+ if(method==="悠遊卡"){
+  payEasyCard();
+  return;
+ }
+
+ if(method==="信用卡"){
+  payCard();
+  return;
+ }
+
+ processNonCashPayment(method);
+}
+
+function subtotal(){
+ if(busy||paymentStarted||transactionCompleted)return;
+
+ if(!validateCheckout())return;
+
+ say("商品都刷好了，請問您要怎麼付款？");
+ askPayment();
+}
+
+/* 電子付款 */
+
+function processNonCashPayment(method){
+ if(paymentStarted||busy||transactionCompleted)return;
+
+ if(!validateCheckout())return;
+
+ if(!paymentAsked||paymentMethod!==method){
+  customerComplaint("請先確認正確的付款方式，再進行付款。");
+  return;
+ }
+
+ // 先驗證，再鎖定付款流程
+ paymentStarted=true;
+ busy=true;
+ correction=false;
+ $("posMode").textContent="付款處理中";
+ clearInterval(patienceTimer);
+
+ $("paymentScreen").textContent=method+" 處理中……";
+ say(method+"付款處理中，請稍候。");
+ log("選擇付款方式："+method+"，開始處理。");
+
+ setTimeout(()=>{
+  if(transactionCompleted)return;
+
+  // 若付款期間狀態異常，解除鎖定並顯示警告
+  const error=getCheckoutError();
+
+  if(error){
+   busy=false;
+   paymentStarted=false;
+   $("posMode").textContent="正常交易";
+   $("paymentScreen").textContent="付款尚未完成";
+   customerComplaint(error);
+   return;
+  }
+
+  $("paymentScreen").textContent=method+"付款成功！";
+  completePayment(method);
+ },2500);
+}
+
+function payEasyCard(){
+ if(paymentStarted||busy||transactionCompleted)return;
+
+ if(!paymentAsked||paymentMethod!=="悠遊卡"){
+  customerComplaint("請先確認顧客的付款方式，不能直接使用悠遊卡付款。");
+  return;
+ }
+
+ processNonCashPayment("悠遊卡");
+}
+
+function payCard(){
+ if(paymentStarted||busy||transactionCompleted)return;
+
+ if(!paymentAsked||paymentMethod!=="信用卡"){
+  customerComplaint("請先確認顧客的付款方式，不能直接使用信用卡付款。");
+  return;
+ }
+
+ processNonCashPayment("信用卡");
+}
+
+/* 現金 */
+
+function payCash(){
+ if(paymentStarted||busy||transactionCompleted)return;
+
+ if(!validateCheckout())return;
+
+ if(!paymentAsked||paymentMethod!=="現金"){
+  customerComplaint("請先確認顧客是否要使用現金付款。");
+  return;
+ }
+
+ const total=updateTotal();
+
+ // 顧客給的現金一定足夠，也可能超過應收金額
+ if(!cashGiven){
+  const options=[
+   total,
+   Math.ceil((total+1)/100)*100,
+   Math.ceil((total+1)/500)*500
+  ];
+  cashGiven=options[Math.floor(Math.random()*options.length)];
+ }
+
+ say("這裡是現金，麻煩你了。");
+
+ showDialog("現金付款",`
+  <p>顧客實際拿出的現金：</p>
+  <div class="big">$${cashGiven}</div>
+  <p>應收金額：<b>$${total}</b></p>
+  <p>請確認收到的金額，並輸入實收金額。</p>
+  <input id="cashInput" type="number" min="1" placeholder="輸入收到的金額">
+  <button class="primary" onclick="confirmCash()">確認收款</button>
+ `);
+}
+
+function confirmCash(){
+ if(busy||paymentStarted||transactionCompleted)return;
+
+ if(!validateCheckout())return;
+
+ const total=updateTotal();
+ const input=$("cashInput");
+ if(!input)return;
+
+ const amount=Number(input.value);
+
+ if(!Number.isFinite(amount)||amount<=0||amount<total){
+  customerComplaint("不好意思，你收到的錢不夠喔！請重新確認。","retryCash()");
+  return;
+ }
+
+ if(amount!==cashGiven){
+  customerComplaint(
+   "等一下！我剛剛明明拿給你 $"+cashGiven+"，你輸入的金額好像不對喔！",
+   "retryCash()"
+  );
+  return;
+ }
+
+ closeModal();
+
+ const change=amount-total;
+
+ showDialog("找零",`
+  <p>顧客支付：$${amount}</p>
+  <p>應收金額：$${total}</p>
+  <div class="big">找零 $${change}</div>
+  ${change===0?"<p>金額剛好，不需要找零。</p>":"<p>請確認找零金額後交給顧客。</p>"}
+  <button class="primary" onclick="cashFinished()">完成找零</button>
+ `);
+}
+
+function retryCash(){
+ if(busy||paymentStarted||transactionCompleted)return;
+
+ closeModal();
+
+ const total=updateTotal();
+
+ showDialog("重新確認現金",`
+  <p>顧客實際拿出的現金：</p>
+  <div class="big">$${cashGiven}</div>
+  <p>應收金額：<b>$${total}</b></p>
+  <input id="cashInput" type="number" min="1" placeholder="重新輸入實收金額">
+  <button class="primary" onclick="confirmCash()">重新確認</button>
+ `);
+}
+
+function cashFinished(){
+ if(paymentStarted||busy||transactionCompleted)return;
+
+ if(!validateCheckout())return;
+
+ if(paymentMethod!=="現金"||!paymentAsked){
+  customerComplaint("現金付款流程尚未完成。");
+  return;
+ }
+
+ paymentStarted=true;
+ busy=true;
+ correction=false;
+ clearInterval(patienceTimer);
+ closeModal();
+
+ $("posMode").textContent="付款完成";
+ $("paymentScreen").textContent="現金收款完成";
+
+ completePayment("現金");
+}
+
+/* 交易完成 */
+
+function completePayment(type){
+ if(transactionCompleted)return;
+
+ // 最後一道檢查。若失敗，一定解除鎖定。
+ const error=getCheckoutError();
+
+ if(error){
+  busy=false;
+  paymentStarted=false;
+  $("posMode").textContent="正常交易";
+  customerComplaint(error);
+  return;
+ }
+
+ if(!paymentAsked||paymentMethod!==type){
+  busy=false;
+  paymentStarted=false;
+  customerComplaint("付款方式與顧客選擇不符，交易無法完成。");
+  return;
+ }
+
+ transactionCompleted=true;
+ busy=true;
+ paymentStarted=true;
+ clearInterval(patienceTimer);
+
+ const total=updateTotal();
+
+ $("paymentScreen").textContent=type+"｜付款完成";
+ $("posMode").textContent="交易完成";
+ say("付款成功，謝謝光臨！");
+ log("結帳完成："+type+"，金額 $"+total);
+
+ $("customerMood").textContent="交易完成";
+ $("customerMood").style.color="#326b4b";
+
+ completed++;
+ $("completed").textContent=completed;
+
+ transaction++;
+ $("transactionNo").textContent=String(transaction).padStart(4,"0");
+
+ showDialog("結帳完成",`
+  <div style="font-size:48px">✅</div>
+  <div class="big">付款成功！</div>
+  <p>付款方式：${escapeHTML(type)}</p>
+  <p>交易金額：$${total}</p>
+  <p>感謝您的服務！</p>
+  <button class="primary" onclick="nextCustomer()">迎接下一位顧客</button>
+  <p style="color:#777;font-size:12px">也會在數秒後自動迎接下一位顧客。</p>
+ `);
+
+ clearTimeout(nextCustomerTimer);
+ nextCustomerTimer=setTimeout(()=>{
+  if(transactionCompleted)nextCustomer();
+ },5000);
+}
+
+function nextCustomer(){
+ if(!transactionCompleted)return;
+ clearTimeout(nextCustomerTimer);
+ closeModal();
+ newCustomer();
+}
+
+/* 其他功能 */
+
+function showHelp(){
+ if(busy||transactionCompleted)return;
+
+ showDialog("支援鈴",`
+  <p>已按下支援鈴，請稍候。</p>
+  <div class="big">🔔</div>
+  <p>支援人員正在前往收銀台。</p>
+  <button class="primary" onclick="closeModal()">知道了</button>
+ `);
+ log("按下支援鈴，等待支援人員。");
+}
+
+function lookupProduct(){
+ if(busy||transactionCompleted)return;
+
+ showDialog("商品查詢",`
+  <p>請輸入商品名稱或條碼：</p>
+  <input id="lookupInput" placeholder="商品名稱／條碼">
+  <button class="primary" onclick="doLookup()">查詢</button>
+ `);
+}
+
+function doLookup(){
+ const input=$("lookupInput");
+ const value=input?input.value.trim():"";
+
+ if(!value){
+  toast("請輸入查詢內容。");
+  return;
+ }
+
+ closeModal();
+ say("查詢商品："+value+"。請確認商品資訊，若不確定請詢問同事。");
+ log("商品查詢："+value+"。");
+ toast("模擬查詢：請向同事確認庫存及價格。");
+}
+
+function showSOP(){
+ if(busy||transactionCompleted)return;
+
+ showDialog("收銀作業流程",`
+  <div style="text-align:left;line-height:1.9">
+   1. 詢問顧客會員、全支付及載具。<br>
+   2. 依序刷入購物籃內所有商品。<br>
+   3. 確認購物袋需求並正確處理。<br>
+   4. 確認商品沒有漏刷或錯刷。<br>
+   5. 進行小計，確認顧客付款方式。<br>
+   6. 依照付款方式完成收款。<br>
+   7. 現金付款需確認實收金額並正確找零。
+  </div>
+  <button class="primary" onclick="closeModal()">關閉</button>
+ `);
+}
+
+function broadcast(){
+ if(busy||transactionCompleted)return;
+
+ showDialog("廣播",`
+  <p>請選擇廣播事項：</p>
+  <button onclick="broadcastMessage('物流到貨，請相關同仁注意。')">物流到貨</button>
+  <button onclick="broadcastMessage('便當已送達，請同仁注意。')">便當到貨</button>
+  <button onclick="broadcastMessage('請主管至收銀台。')">呼叫主管</button>
+ `);
+}
+
+function broadcastMessage(message){
+ closeModal();
+ say(message);
+ log("廣播："+message);
+ toast("已模擬廣播。");
+}
+
+/* 共用工具 */
+
+function say(message){
+ $("speech").textContent=message;
+}
+
+function log(message){
+ const area=$("logText");
+ const time=new Date().toLocaleTimeString("zh-TW",{
+  hour:"2-digit",minute:"2-digit",second:"2-digit"
+ });
+ area.innerHTML=`<div>[${time}] ${escapeHTML(message)}</div>`+area.innerHTML;
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,ch=>({
+  "&":"&amp;",
+  "<":"&lt;",
+  ">":"&gt;",
+  '"':"&quot;",
+  "'":"&#39;"
+ }[ch]));
+}
+
+function showDialog(title,content){
+ $("dialog").innerHTML=`<h2>${title}</h2>${content}`;
+ $("modal").style.display="flex";
+}
+
+function closeModal(){
+ $("modal").style.display="none";
+}
+
+function toast(message){
+ const el=$("toast");
+ el.textContent=message;
+ el.style.display="block";
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>{
+  el.style.display="none";
+ },2500);
+}
+
+$("modal").addEventListener("click",function(event){
+ if(event.target===$("modal")&&!busy){
+  closeModal();
+ }
+});
+
+</script>
+</body>
+</html>
